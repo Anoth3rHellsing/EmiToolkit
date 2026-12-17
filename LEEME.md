@@ -1,6 +1,6 @@
 # Another's Toolbox
 
-Versión **0.4.0** (la misma que se ve en la barra de título; cambios en `changelog.txt`).
+Versión **0.5.0** (la misma que se ve en la barra de título; cambios en `changelog.txt`).
 
 Aplicación de mantenimiento para Windows 11. Interfaz WPF con la transparencia
 nativa del sistema (acrylic), estilo Frutiger Aero. Sin terminal, sin instalación,
@@ -36,10 +36,11 @@ En este orden, y anotando cada cambio reversible para poder deshacerlo:
    Delivery Optimization, volcados, informes de error, miniaturas y cachés de
    navegadores. **No se puede deshacer.** No vacía la papelera ni toca los
    logs de Windows, Panther ni Prefetch.
-3. **Optimización de Windows 11**: las 21 optimizaciones recomendadas. Quita
+3. **Optimización de Windows 11**: las 25 optimizaciones recomendadas. Quita
    Widgets, Copilot, el icono de Chat, la búsqueda web de Bing, sugerencias y
-   anuncios y la sección Recomendado, desactiva Xbox Game Bar y las tareas
-   programadas de rastreo, pone el menú contextual clásico, y desactiva o
+   anuncios, la sección Recomendado y los avisos de cuenta del Inicio, desactiva
+   Xbox Game Bar (el Modo de juego queda activado) y las tareas programadas de
+   rastreo y diagnóstico, impide que Edge se quede abierto en segundo plano, pone el menú contextual clásico, y desactiva o
    pasa a manual 12 servicios innecesarios (fax, demo de tienda, registro
    remoto, Mapas, Cartera…).
 4. **Telemetría**: los 18 ajustes de privacidad recomendados (nivel mínimo por
@@ -97,7 +98,7 @@ queda solo en ProgramData y el mensaje final lo dice.
 | Apartado | Para qué sirve |
 |---|---|
 | **Espacio en disco** | Estado de cada disco, análisis de basura con el tamaño de cada ubicación, limpieza selectiva, DISM, y un buscador de archivos y carpetas pesados. Lo borrado desde el buscador va a la papelera; lo que no puede ir (unidades de red o extraíbles, discos sin papelera, archivos por encima de la cuota) se omite y se avisa en el registro |
-| **Optimizar Windows** | Las 43 optimizaciones una por una, con las recomendadas premarcadas y avisos en las opcionales |
+| **Optimizar Windows** | Las 51 optimizaciones una por una, con las recomendadas premarcadas y avisos en las opcionales (incluidas las de juegos: juegos en ventana, programación de GPU por hardware) |
 | **Telemetría** | Los 27 ajustes de privacidad por separado, incluido el bloqueo de dominios en el archivo `hosts` |
 | **Recomendaciones** | Zen Browser y uBlock Origin, comprobación de cuentas filtradas y un almacén de contraseñas cifrado con tu usuario de Windows |
 | **Apps preinstaladas** | Quitar apps que vienen con Windows (antes «Debloat») y características de Windows |
