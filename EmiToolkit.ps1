@@ -290,7 +290,7 @@ foreach ($m in $ModuleNames) {
 Initialize-EmiCore -RootPath $Root
 if ($script:TrustNote) { Write-EmiLog $script:TrustNote Warn }
 Initialize-EmiVault
-Write-EmiLog ('Another''s Toolbox 0.4.0 iniciado en ' + $env:COMPUTERNAME + ' por ' + $env:USERNAME + '.') Ok
+Write-EmiLog ('Another''s Toolbox 0.5.0 iniciado en ' + $env:COMPUTERNAME + ' por ' + $env:USERNAME + '.') Ok
 if (-not $isAdmin) { Write-EmiLog 'Sin permisos de administrador: muchas acciones estaran limitadas.' Warn }
 
 # ------------------------------ XAML ----------------------------------
@@ -320,7 +320,7 @@ if ($script:HighContrast) {
     $xamlText = ConvertTo-EmiHighContrastXaml $xamlText @{ Text = $sc::WindowTextColor.ToString(); Hi = $sc::HighlightColor.ToString(); HiText = $sc::HighlightTextColor.ToString() }
 }
 $win = [Windows.Markup.XamlReader]::Parse($xamlText)
-$script:AppVersion = '0.4.0'   # la misma que changelog.txt y LEEME.md
+$script:AppVersion = '0.5.0'   # la misma que changelog.txt y LEEME.md
 $win.Title = 'Another''s Toolbox ' + $script:AppVersion
 [void]$script:StartMarks.Add('XAML ' + $script:StartClock.ElapsedMilliseconds + ' ms')
 
