@@ -75,6 +75,23 @@ function Get-EmiTweaks {
         [pscustomobject]@{ Id='NoAutoRestart';      Name='No reiniciar con usuario activo';        Info='Windows no fuerza reinicio tras update si hay sesion';    Recommended=$true }
         [pscustomobject]@{ Id='DevCliTelemetry';    Name='Desactivar telemetria de CLI dev';       Info='Azure CLI, .NET, Bicep, PowerShell, NuGet; requiere nuevo shell';Recommended=$true }
         [pscustomobject]@{ Id='DisableModernStandbyNet';Name='Red desactivada en Modern Standby';  Info='AVISO: impide notificaciones push en suspension';         Recommended=$false }
+        # --- Tanda 3: rendimiento y juegos. Nada toca Store, Xbox ni Windows Update ---
+        # Avisos de cuenta Microsoft y "recomendaciones" (consejos, apps nuevas) del
+        # Inicio; los dos interruptores de Configuracion > Personalizacion > Inicio.
+        [pscustomobject]@{ Id='StartPromos';  Name='Quitar avisos de cuenta y promociones del Inicio'; Info='Sin recordatorios de cuenta Microsoft ni apps y consejos sugeridos en el menu Inicio'; Recommended=$true; MinBuild=22000 }
+        # Directivas de Edge: StartupBoostEnabled y BackgroundModeEnabled. Edge sigue
+        # instalado y funciona; WebView2 (lo usan otras apps) no depende de esto.
+        [pscustomobject]@{ Id='EdgeBackground'; Name='Edge no se queda abierto en segundo plano'; Info='Libera RAM si no usas Edge; Edge tarda un poco mas en abrir la primera vez'; Recommended=$true }
+        [pscustomobject]@{ Id='TasksExtra';   Name='Desactivar mas tareas de diagnostico';     Info='Censo del equipo, diagnostico de energia y de red, copia de compatibilidad (MareBackup)'; Recommended=$true }
+        # Ya viene activado; solo lo vuelve a encender si algo lo apago.
+        [pscustomobject]@{ Id='GameMode';     Name='Asegurar el Modo de juego activado';       Info='Prioriza el juego abierto; Windows Update no instala drivers ni pide reiniciar mientras juegas'; Recommended=$true }
+        # "Optimizaciones para juegos en ventana" (Configuracion > Pantalla >
+        # Graficos): modelo flip en juegos DX10/11 en ventana (Microsoft Support 3f006843).
+        [pscustomobject]@{ Id='WindowedGames'; Name='Optimizaciones para juegos en ventana';   Info='Menos latencia en juegos DX10/DX11 en ventana o sin bordes; si uno falla, se excluye en Configuracion > Pantalla > Graficos'; Recommended=$false; MinBuild=22000 }
+        # Programacion de GPU acelerada por hardware (WDDM 2.7, Windows 10 2004+).
+        [pscustomobject]@{ Id='HAGS';         Name='Programacion de GPU acelerada por hardware'; Info='OJO: requiere reiniciar; la necesita la generacion de fotogramas de DLSS 3; en algun juego o driver antiguo va peor'; Recommended=$false; MinBuild=19041 }
+        [pscustomobject]@{ Id='StartupDelay'; Name='Sin retraso para los programas de inicio'; Info='El escritorio esta listo antes; en discos duros (HDD) el arranque puede ir mas cargado'; Recommended=$false }
+        [pscustomobject]@{ Id='SnappyUI';     Name='Menus y ventanas mas agiles';              Info='Menus antes (200 ms en vez de 400) y sin animacion al minimizar ni en la barra; no da FPS'; Recommended=$false }
     )
     # Con Modern Standby solo hay plan Equilibrado: Alto rendimiento no se ofrece
     if (Test-EmiModernStandby) { $list = @($list | Where-Object { $_.Id -ne 'PowerPlan' }) }
@@ -151,6 +168,35 @@ $script:JunkTasks = @(
     @{ P='\Microsoft\Windows\Maps\';                   N='MapsToastTask' }
     @{ P='\Microsoft\Windows\Retail Demo\';            N='CleanupOfflineContent' }
 )
+
+# Opcion "TasksExtra": mas recogida de datos que no aporta nada al equipo. Ninguna
+# es de Windows Update, Defender, la Store ni Xbox. Las que no existan se saltan.
+$script:ExtraTasks = @(
+    @{ P='\Microsoft\Windows\Device Information\';         N='Device' }        # censo del equipo (DeviceCensus.exe)
+    @{ P='\Microsoft\Windows\Device Information\';         N='Device User' }
+    @{ P='\Microsoft\Windows\Power Efficiency Diagnostics\'; N='AnalyzeSystem' } # informe de energia periodico
+    @{ P='\Microsoft\Windows\NetTrace\';                   N='GatherNetworkInfo' }
+    @{ P='\Microsoft\Windows\Application Experience\';     N='MareBackup' }    # copia de datos del Appraiser
+)
+
+function Merge-EmiDxSetting {
+    <#  DirectXUserGlobalSettings guarda varios ajustes en una cadena "a=1;b=0;"
+        (juegos en ventana, VRR, Auto HDR). Cambia solo $Key y deja el resto. #>
+    param([AllowEmptyString()][string] $Current, [Parameter(Mandatory)][string] $Key, [Parameter(Mandatory)][string] $Value)
+    $parts = New-Object System.Collections.Generic.List[string]
+    $found = $false
+    foreach ($p in @("$Current" -split ';')) {
+        $t = $p.Trim()
+        if (-not $t) { continue }
+        if (($t -split '=', 2)[0].Trim() -ieq $Key) {
+            if (-not $found) { $parts.Add("$Key=$Value"); $found = $true }
+            continue
+        }
+        $parts.Add($t)
+    }
+    if (-not $found) { $parts.Add("$Key=$Value") }
+    return (($parts -join ';') + ';')
+}
 
 $script:ModernStandby = $null
 
@@ -500,6 +546,67 @@ function Invoke-EmiTweak {
         }
         'DisableModernStandbyNet' {
             if (Set-EmiRegistry -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' -Name 'StandbyNetworkConnectivity' -Value 0 -Type DWord -Module $M) { $n++ }
+        }
+
+        # --- Tanda 3: rendimiento y juegos ---
+        'StartPromos' {
+            if (Set-EmiRegistry $HKCU_ADV 'Start_AccountNotifications' 0 DWord $M) { $n++ }
+            if (Set-EmiRegistry $HKCU_ADV 'Start_IrisRecommendations' 0 DWord $M) { $n++ }
+        }
+
+        'EdgeBackground' {
+            # Solo Edge: Store, Xbox y WebView2 no leen estas directivas
+            $k = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'
+            if (Set-EmiRegistry $k 'StartupBoostEnabled' 0 DWord $M) { $n++ }
+            if (Set-EmiRegistry $k 'BackgroundModeEnabled' 0 DWord $M) { $n++ }
+        }
+
+        'TasksExtra' {
+            foreach ($t in $script:ExtraTasks) {
+                if (Disable-EmiScheduledTask -TaskPath $t.P -TaskName $t.N -Module $M) {
+                    Write-EmiLog "Tarea desactivada: $($t.P)$($t.N)" Ok
+                    $n++
+                }
+            }
+        }
+
+        'GameMode' {
+            if (Set-EmiRegistry 'HKCU:\SOFTWARE\Microsoft\GameBar' 'AutoGameModeEnabled' 1 DWord $M) { $n++ }
+            if (Set-EmiRegistry 'HKCU:\SOFTWARE\Microsoft\GameBar' 'AllowAutoGameMode' 1 DWord $M) { $n++ }
+        }
+
+        'WindowedGames' {
+            $k = 'HKCU:\SOFTWARE\Microsoft\DirectX\UserGpuPreferences'
+            $cur = ''
+            try { $cur = [string](Get-ItemProperty -LiteralPath $k -Name 'DirectXUserGlobalSettings' -ErrorAction Stop).DirectXUserGlobalSettings } catch { }
+            $new = Merge-EmiDxSetting -Current $cur -Key 'SwapEffectUpgradeEnable' -Value '1'
+            if ($new -ceq $cur) { Write-EmiLog 'Las optimizaciones para juegos en ventana ya estaban activadas.' Ok }
+            elseif (Set-EmiRegistry $k 'DirectXUserGlobalSettings' $new String $M) {
+                Write-EmiLog 'Optimizaciones para juegos en ventana activadas (se notan al volver a abrir el juego).' Ok
+                $n++
+            }
+            # Sin las optimizaciones de pantalla completa (DisableFSO) esto no surte efecto
+            $fse = $null
+            try { $fse = (Get-ItemProperty -LiteralPath 'HKCU:\System\GameConfigStore' -Name 'GameDVR_FSEBehaviorMode' -ErrorAction Stop).GameDVR_FSEBehaviorMode } catch { }
+            if ($fse -eq 2) { Write-EmiLog 'Tienes desactivadas las optimizaciones de pantalla completa: mientras sigan asi, esta no hace nada.' Warn }
+        }
+
+        'HAGS' {
+            if (Set-EmiRegistry 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' 'HwSchMode' 2 DWord $M) {
+                Write-EmiLog 'Programacion de GPU por hardware activada: hace falta reiniciar. Si la grafica o el driver no la admiten, Windows la ignora; si un juego va peor, Deshacer la quita.' Warn
+                $n++
+            }
+        }
+
+        'StartupDelay' {
+            if (Set-EmiRegistry 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Serialize' 'StartupDelayInMSec' 0 DWord $M) { $n++ }
+        }
+
+        'SnappyUI' {
+            if (Set-EmiRegistry 'HKCU:\Control Panel\Desktop' 'MenuShowDelay' '200' String $M) { $n++ }
+            if (Set-EmiRegistry 'HKCU:\Control Panel\Desktop\WindowMetrics' 'MinAnimate' '0' String $M) { $n++ }
+            if (Set-EmiRegistry $HKCU_ADV 'TaskbarAnimations' 0 DWord $M) { $n++ }
+            if ($n) { Write-EmiLog 'Se nota del todo al cerrar sesion y volver a entrar.' Info }
         }
     }
 

@@ -32,6 +32,16 @@ $script:BloatApps = @(
     @{ Id='RemoveFamily';        Pkg='Microsoft.MicrosoftFamily_8wekyb3d8bbwe';           Name='Microsoft Family';     Recommended=$false; Info='Control parental; NO quitar si se usa' }
     @{ Id='RemoveDevHome';       Pkg='Microsoft.DevHome_8wekyb3d8bbwe';                   Name='Dev Home';             Recommended=$true;  Info='Dashboard de desarrollador' }
     @{ Id='RemoveCrossDevice';   Pkg='Microsoft.CrossDeviceExperienceHost_8wekyb3d8bbwe'; Name='Experiencia dispositivos';Recommended=$true; Info='Integracion entre dispositivos' }
+    # --- Tanda 3. Nunca: Xbox (GamingApp, XboxIdentityProvider, Xbox.TCUI,
+    # XboxGamingOverlay), Microsoft Store, StorePurchaseApp, App Installer ni
+    # los complementos de video y fotos: los juegos y la Store los necesitan.
+    @{ Id='RemoveBingSearch';    Pkg='Microsoft.BingSearch_8wekyb3d8bbwe';                Name='Bing Search (app)';    Recommended=$true;  Info='App de busqueda de Bing que llega con 24H2' }
+    @{ Id='RemoveBingFinance';   Pkg='Microsoft.BingFinance_8wekyb3d8bbwe';               Name='MSN Finanzas';         Recommended=$true;  Info='App de bolsa de MSN, ya sin soporte' }
+    @{ Id='RemoveBingSports';    Pkg='Microsoft.BingSports_8wekyb3d8bbwe';                Name='MSN Deportes';         Recommended=$true;  Info='App de deportes de MSN, ya sin soporte' }
+    @{ Id='RemoveOfficeHub';     Pkg='Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe';        Name='Microsoft 365 (Office)'; Recommended=$true; Info='Lanzador y anuncio de Microsoft 365; Word y Excel instalados no dependen de el' }
+    @{ Id='RemoveMailCalendar';  Pkg='microsoft.windowscommunicationsapps_8wekyb3d8bbwe'; Name='Correo y Calendario (antiguo)'; Recommended=$true; Info='Microsoft lo retiro a finales de 2024 y ya no sincroniza' }
+    @{ Id='RemovePowerAutomate'; Pkg='Microsoft.PowerAutomateDesktop_8wekyb3d8bbwe';      Name='Power Automate';       Recommended=$true;  Info='Automatizacion de escritorio; casi nadie la usa en casa' }
+    @{ Id='RemoveTodo';          Pkg='Microsoft.Todos_8wekyb3d8bbwe';                     Name='Microsoft To Do';      Recommended=$false; Info='Lista de tareas; quitala solo si no la usas (se sincroniza con Outlook)' }
 )
 
 # --- Optional Windows Features toggles ---

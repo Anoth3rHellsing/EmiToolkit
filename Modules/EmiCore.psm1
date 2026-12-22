@@ -845,7 +845,8 @@ function Test-EmiEditionApplies {
 function Get-EmiItemSkipReason {
     <#  Por que un elemento del catalogo no hace nada en este equipo, o $null.
         Editions: ediciones en las que funciona. MaxBuild: ultima compilacion
-        de Windows en la que existe (lo que Microsoft ya quito). #>
+        de Windows en la que existe (lo que Microsoft ya quito). MinBuild:
+        primera compilacion en la que existe (lo que Windows aun no tenia). #>
     param([Parameter(Mandatory)] $Item)
     $pe = $Item.PSObject.Properties['Editions']
     if ($pe -and $pe.Value -and -not (Test-EmiEditionApplies -Editions @($pe.Value))) {
@@ -855,6 +856,12 @@ function Get-EmiItemSkipReason {
     if ($pb -and $pb.Value) {
         $b = Get-EmiWindowsBuild
         if ($b -gt [int]$pb.Value) { return "sin efecto en tu version de Windows (compilacion $b)" }
+    }
+    $pm = $Item.PSObject.Properties['MinBuild']
+    if ($pm -and $pm.Value) {
+        $b = Get-EmiWindowsBuild
+        # 0 = no se pudo leer: no se descarta
+        if ($b -gt 0 -and $b -lt [int]$pm.Value) { return "requiere una version de Windows mas nueva (tienes la compilacion $b)" }
     }
     return $null
 }
@@ -1223,6 +1230,11 @@ $script:UndoRegistryAllow = @(
     '^HKCU:\\SOFTWARE\\Microsoft\\(GameBar|Siuf\\Rules|Personalization\\Settings|Input\\TIPC|InputPersonalization|InputPersonalization\\TrainedDataStore|Speech_OneCore\\Settings\\OnlineSpeechPrivacy|AppInstaller)$'
     '^HKCU:\\SOFTWARE\\Policies\\Microsoft\\Windows\\(WindowsCopilot|Explorer)$'
     '^HKCU:\\System\\GameConfigStore$'
+    # Tanda 3 (EmiTweaks): cada una con su unico valor permitido, mas abajo
+    '^HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize$'
+    '^HKCU:\\SOFTWARE\\Microsoft\\DirectX\\UserGpuPreferences$'
+    '^HKCU:\\Control Panel\\(Desktop|Desktop\\WindowMetrics)$'
+    '^HKLM:\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers$'
     '^HKCU:\\Control Panel\\(Mouse|Accessibility\\StickyKeys)$'
     # Galeria (e88865ea, el de ahora; 0DB7E03F era el de Objetos 3D y queda
     # para entradas antiguas), Inicio y OneDrive del panel del Explorador
@@ -1297,6 +1309,13 @@ function Test-EmiUndoEntry {
                 $n -eq '(default)' -and (-not $e.Existed -or [string]$e.OldValue -eq '')) { $ok = $true }
             if ($p -match '^HKCU:\\SOFTWARE\\Classes\\CLSID\\' -and $n -ne 'System.IsPinnedToNameSpaceTree' -and $n -ne '(default)') { $ok = $false }
             if ($p -match '\\WMI\\Autologger\\' -and $n -ne 'Start') { $ok = $false }
+            # Claves con valores peligrosos al lado (salvapantallas, fondo, drivers
+            # graficos): solo el valor que escribe la herramienta
+            if ($p -match '^HKCU:\\Control Panel\\Desktop$' -and $n -ne 'MenuShowDelay') { $ok = $false }
+            if ($p -match '^HKCU:\\Control Panel\\Desktop\\WindowMetrics$' -and $n -ne 'MinAnimate') { $ok = $false }
+            if ($p -match '\\Explorer\\Serialize$' -and $n -ne 'StartupDelayInMSec') { $ok = $false }
+            if ($p -match '\\DirectX\\UserGpuPreferences$' -and $n -ne 'DirectXUserGlobalSettings') { $ok = $false }
+            if ($p -match '\\Control\\GraphicsDrivers$' -and $n -ne 'HwSchMode') { $ok = $false }
             if (-not $ok) { return "la herramienta no escribe en $p" }
             if ($names -contains 'KeyCreated' -and $e.KeyCreated) {
                 # Solo una clave que contiene a la del valor, y nunca por encima de

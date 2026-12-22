@@ -1,6 +1,25 @@
 ANOTHER'S TOOLBOX - CHANGELOG
 =============================
 
+[0.5.0] — 2026-12 (tanda 3: rendimiento y juegos)
+
+AÑADIDO (Optimizar Windows; todo con deshacer):
+- Recomendadas: quitar los avisos de cuenta y las promociones del Inicio;
+  Edge sin arranque acelerado ni segundo plano; cinco tareas más de
+  diagnóstico (censo del equipo, energía, red, MareBackup); asegurar el Modo
+  de juego activado.
+- Opcionales: optimizaciones para juegos en ventana (sin borrar los otros
+  ajustes de DirectX), programación de GPU acelerada por hardware, sin
+  retraso para los programas de inicio, menús y ventanas más ágiles.
+- Apps preinstaladas: Bing Search, MSN Finanzas y Deportes, Microsoft 365
+  (Office), Correo y Calendario antiguo, Power Automate y To Do. Ni Xbox ni
+  la Store se pueden quitar desde aquí.
+
+CAMBIADO:
+- El catálogo admite MinBuild (lo que una versión vieja de Windows no tiene
+  se marca y no se recomienda).
+- La lista del deshacer admite las claves nuevas, cada una con su único valor.
+
 [0.4.0] — 2026-11 (tanda 2: interfaz)
 
 AÑADIDO:
