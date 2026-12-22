@@ -790,7 +790,9 @@ function Receive-EmiStatus {
     try { $ps.Dispose() } catch { }
     $script:StatusHandle = $null
     if ($data) {
-        if ($data -is [System.Management.Automation.PSObject]) { $data = $data.BaseObject }
+        # .PSObject.BaseObject, no .BaseObject: en una hashtable eso ultimo busca la
+        # clave 'BaseObject', da $null y la ventana se pinta vacia y «SIN administrador»
+        $data = $data.PSObject.BaseObject
         try { Set-EmiStatusView $data } catch { Write-EmiLog ('Error al refrescar: ' + $_.Exception.Message) Warn }
     }
     if ($script:StatusPending) { $script:StatusPending = $false; Update-EmiHome }
